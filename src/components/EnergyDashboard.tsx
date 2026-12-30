@@ -68,64 +68,84 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    let hasSavedNames = false;
-    let hasSavedDebit = false;
-    try {
-      const savedSize = window.localStorage.getItem(SIZE_STORAGE_KEY);
-      if (savedSize === "small" || savedSize === "medium" || savedSize === "large") {
-        setHouseholdSize(savedSize);
-      }
-      const savedEv = window.localStorage.getItem(EV_STORAGE_KEY);
-      if (savedEv === "true" || savedEv === "false") {
-        setHasEv(savedEv === "true");
-      }
-      const savedDebit = window.localStorage.getItem(DEBIT_STORAGE_KEY);
-      if (savedDebit) {
-        const num = Number(savedDebit);
-        if (Number.isFinite(num) && num >= 20 && num <= 2000) {
-          setDirectDebitPounds(num);
-          hasSavedDebit = true;
+    let cancelled = false;
+
+    const readLocalPrefs = () => {
+      let hasSavedNames = false;
+      let hasSavedDebit = false;
+      try {
+        const savedSize = window.localStorage.getItem(SIZE_STORAGE_KEY);
+        if (savedSize === "small" || savedSize === "medium" || savedSize === "large") {
+          setHouseholdSize(savedSize);
         }
+        const savedEv = window.localStorage.getItem(EV_STORAGE_KEY);
+        if (savedEv === "true" || savedEv === "false") {
+          setHasEv(savedEv === "true");
+        }
+        const savedDebit = window.localStorage.getItem(DEBIT_STORAGE_KEY);
+        if (savedDebit) {
+          const num = Number(savedDebit);
+          if (Number.isFinite(num) && num >= 20 && num <= 2000) {
+            setDirectDebitPounds(num);
+            hasSavedDebit = true;
+          }
+        }
+        const savedNames = window.localStorage.getItem(NAMES_STORAGE_KEY);
+        if (savedNames && savedNames.trim().length > 0) {
+          setHouseholdNames(savedNames.trim());
+          setNamesDraft(savedNames.trim());
+          hasSavedNames = true;
+        }
+        const domTheme = document.documentElement.dataset.theme;
+        if (domTheme === "dark") {
+          setTheme("dark");
+        }
+      } catch {
+        // Ignore storage errors
       }
-      const savedNames = window.localStorage.getItem(NAMES_STORAGE_KEY);
-      if (savedNames && savedNames.trim().length > 0) {
-        setHouseholdNames(savedNames.trim());
-        setNamesDraft(savedNames.trim());
-        hasSavedNames = true;
-      }
-      const domTheme = document.documentElement.dataset.theme;
-      if (domTheme === "dark") {
-        setTheme("dark");
-      }
-    } catch {
-      // Ignore storage errors
+      return { hasSavedNames, hasSavedDebit };
+    };
+
+    if (initialData) {
+      queueMicrotask(() => {
+        if (!cancelled) readLocalPrefs();
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
-    if (!initialData) {
-      fetch("/api/energy?tariff=intelligent-go&source=auto")
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`Server returned ${res.status}`);
-          return (await res.json()) as DashboardPayload;
-        })
-        .then((payload) => {
-          setData(payload);
-          setSelectedDate(payload.yesterday.date);
-          if (!hasSavedDebit) {
-            setDirectDebitPounds(payload.defaultDirectDebitPounds);
-          }
-          if (!hasSavedNames) {
-            setHouseholdNames(payload.defaultHouseholdNames);
-            setNamesDraft(payload.defaultHouseholdNames);
-          }
-        })
-        .catch((err) => {
-          setLoadError(
-            err instanceof Error
-              ? err.message
-              : "Could not load energy data from Python server."
-          );
-        });
-    }
+    fetch("/api/energy?tariff=intelligent-go&source=auto")
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        return (await res.json()) as DashboardPayload;
+      })
+      .then((payload) => {
+        if (cancelled) return;
+        const { hasSavedNames, hasSavedDebit } = readLocalPrefs();
+        setData(payload);
+        setSelectedDate(payload.yesterday.date);
+        if (!hasSavedDebit) {
+          setDirectDebitPounds(payload.defaultDirectDebitPounds);
+        }
+        if (!hasSavedNames) {
+          setHouseholdNames(payload.defaultHouseholdNames);
+          setNamesDraft(payload.defaultHouseholdNames);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        readLocalPrefs();
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Could not load energy data from Python server."
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialData]);
 
   const toggleTheme = () => {

@@ -75,5 +75,12 @@ Open **`http://localhost:8767/MyEnergyDashboard`** in your browser. Without `.en
 ## macOS Auto-Start (LaunchAgent)
 Double-click `Enable Auto-Start.command` to run the dashboard automatically in the background on login, and `Disable Auto-Start.command` to stop and remove it.
 
+## Testing &amp; Accessibility (WCAG 2.2 AA)
+Run the zero-dependency Python test suite (covers `server.py` math/insights, live HTTP routes, and WCAG 2.2 AA color contrast &amp; ARIA/landmark checks) plus ESLint:
+```bash
+python3 -m unittest discover -s tests -v
+npm run lint
+```
+
 ## License
 MIT — see [LICENSE](LICENSE).
