@@ -2,6 +2,36 @@
 
 A clean, household-friendly UK smart meter dashboard for **Octopus Energy** (Intelligent Go, Octopus Go, Cosy, and standard tariffs), powered by a Next.js static frontend and a zero-dependency Python 3 `http.server` backend.
 
+---
+
+## Screenshots
+
+*Screenshots show Dark Mode using anonymized demo data (**Alex and Sam**). Light Mode is also available via the theme toggle in the top bar.*
+
+![Dashboard Overview (Dark Mode)](docs/screenshots/overview-dark.png)
+
+<details>
+<summary><strong>View more screenshots (Electricity, Gas, Trends, UK Benchmark &amp; Insights)</strong></summary>
+
+### Electricity &amp; 24-Hour Tariff Schedule
+![Electricity &amp; 24-Hour Tariff Schedule (Dark Mode)](docs/screenshots/electricity-dark.png)
+
+### Gas Heating &amp; Time-of-Day Patterns
+![Gas Heating &amp; Time-of-Day Patterns (Dark Mode)](docs/screenshots/gas-dark.png)
+
+### Trends (Daily Breakdown, Direct Debit &amp; 12-Month History)
+![Trends (Dark Mode)](docs/screenshots/trends-dark.png)
+
+### UK Benchmark (Seasonally Adjusted Ofgem Comparison)
+![UK Benchmark (Dark Mode)](docs/screenshots/benchmark-dark.png)
+
+### Automated Insights &amp; Recommendations
+![Automated Insights &amp; Recommendations (Dark Mode)](docs/screenshots/insights-dark.png)
+
+</details>
+
+---
+
 ## Features
 
 - **Overview (Energy Rings):** Home Energy Score (0–100) derived from your real 7-day smart meter readings, off-peak savings in everyday equivalents, 7-day energy rhythm curve, week-over-week comparison, live UK National Grid carbon intensity & renewables %, and a Light/Dark theme toggle.
