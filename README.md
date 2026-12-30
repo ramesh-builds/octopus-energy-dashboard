@@ -1,6 +1,6 @@
 # My Octopus — Home Energy Dashboard
 
-A clean, household-friendly UK smart meter dashboard for **Octopus Energy** (Intelligent Go, Octopus Go, Cosy, and standard tariffs), powered by a Next.js static frontend and a zero-dependency Python 3 `http.server` backend.
+A clean, private UK smart meter dashboard for **Octopus Energy** that turns raw half-hourly Electricity and Gas readings into plain-English costs, an Energy Rings score, UK Ofgem benchmarks, and automated cost-saving insights.
 
 ---
 
@@ -35,10 +35,16 @@ A clean, household-friendly UK smart meter dashboard for **Octopus Energy** (Int
 ## Features
 
 - **Overview (Energy Rings):** Home Energy Score (0–100) derived from your real 7-day smart meter readings, off-peak savings in everyday equivalents, 7-day energy rhythm curve, week-over-week comparison, live UK National Grid carbon intensity & renewables %, and a Light/Dark theme toggle.
-- **Electricity & Gas Tabs:** Separate meter summaries across Week / Month / Year, 24-hour tariff rate schedule & appliance savings estimator, and 7-day time-of-day usage patterns.
+- **Electricity & Gas Tabs:** Separate meter summaries across Week / Month / Year, 24-hour tariff rate schedule & appliance savings estimator (Intelligent Go, Octopus Go, Cosy), and 7-day time-of-day usage patterns.
 - **Trends Tab:** Half-hourly (48-slot) spike inspector, 7-day / 4-week / 12-month stacked cost & kWh history, and optional monthly Direct Debit pace tracker.
 - **UK Benchmark Tab:** Seasonally adjusted comparison against official UK Ofgem Typical Domestic Consumption Values (Small / Medium / Large home + optional EV adjustment).
 - **Insights Tab:** 100% local, deterministic Python analysis engine flagging overnight gas drift, off-peak cutoff spillover, summer baseline usage, and always-on standby draw (Watts).
+
+## Tech Stack
+
+- **Frontend:** Next.js (App Router, static export), React, TypeScript, Tailwind CSS
+- **Backend (runtime):** Zero-dependency Python 3 `http.server` (`server.py` — no Node.js or pip packages required at runtime)
+- **Data Sources:** Octopus Energy REST API (smart meter consumption & account discovery) and the public UK National Grid Carbon Intensity API (live UK grid carbon & renewables mix)
 
 ## Quick Start
 
@@ -68,3 +74,6 @@ Open **`http://localhost:8767/MyEnergyDashboard`** in your browser. Without `.en
 
 ## macOS Auto-Start (LaunchAgent)
 Double-click `Enable Auto-Start.command` to run the dashboard automatically in the background on login, and `Disable Auto-Start.command` to stop and remove it.
+
+## License
+MIT — see [LICENSE](LICENSE).
