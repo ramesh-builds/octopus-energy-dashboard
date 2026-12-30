@@ -9,8 +9,8 @@ import {
   Flame,
   Info,
   Leaf,
+  Lightbulb,
   Sparkles,
-  Wind,
   Zap,
 } from "lucide-react";
 import { ScoreExplainerDialog } from "./ScoreExplainerDialog";
@@ -61,10 +61,6 @@ function getScoreTier(score: number): string {
   return "Room to Save";
 }
 
-function formatGridIndexLabel(index: string): string {
-  return index.charAt(0).toUpperCase() + index.slice(1);
-}
-
 export function AtAGlanceOverview({
   data,
   householdSize,
@@ -72,6 +68,7 @@ export function AtAGlanceOverview({
   onNavigateTab,
 }: AtAGlanceOverviewProps) {
   const [explainerOpen, setExplainerOpen] = useState(false);
+  const [activeWaveIdx, setActiveWaveIdx] = useState<number | null>(null);
 
   const weekSnap = data.snapshots.week;
   const yearSnap = data.snapshots.year;
@@ -167,35 +164,16 @@ export function AtAGlanceOverview({
     .join(" ");
   const areaPath = `${linePath} L${wavePoints[wavePoints.length - 1].x.toFixed(1)},74 L${wavePoints[0].x.toFixed(1)},74 Z`;
 
-  const grid = data.gridCarbon;
-  const gridIsGreen = grid.index === "very low" || grid.index === "low";
+  const inspectedWave =
+    activeWaveIdx !== null && wavePoints[activeWaveIdx]
+      ? wavePoints[activeWaveIdx]
+      : null;
+
+  const topInsight = data.insights?.items?.[0] ?? null;
+  const totalInsightsCount = data.insights?.items?.length ?? 0;
 
   return (
     <div className="space-y-5">
-      {/* Live UK Grid Greenness Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <Wind className="h-3.5 w-3.5 text-[var(--offpeak)] shrink-0" aria-hidden="true" />
-          <span className="font-medium text-[var(--ink-primary)]">
-            UK Electricity Grid right now:
-          </span>
-          <span
-            className={`inline-flex items-center rounded-full px-2 py-0.5 font-semibold ${
-              gridIsGreen
-                ? "bg-[var(--offpeak-bg)] text-[var(--offpeak)]"
-                : "bg-[var(--peak-bg)] text-[var(--peak)]"
-            }`}
-          >
-            {formatGridIndexLabel(grid.index)} carbon · {grid.gCo2PerKwh} gCO₂/kWh
-          </span>
-        </div>
-        <span className="text-[var(--ink-muted)] tabular-nums">
-          {grid.renewablesPct}% renewables ({grid.windPct}% wind
-          {grid.solarPct > 0 ? `, ${grid.solarPct}% solar` : ""})
-          {grid.isLive ? " · Live National Grid" : ""}
-        </span>
-      </div>
-
       {/* 1. Hero: Home Energy Rings + 7-Day Rhythm Wave */}
       <section
         aria-label="Home energy score and rings"
@@ -414,11 +392,25 @@ export function AtAGlanceOverview({
           </div>
 
           <div>
+            <div className="mb-1 flex items-center justify-between text-[11px] min-h-[20px] tabular-nums">
+              {inspectedWave ? (
+                <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 font-semibold text-[var(--ink-primary)]">
+                  {inspectedWave.day.dayLabel} {inspectedWave.day.shortDate}:{" "}
+                  {Math.round(inspectedWave.val)} kWh ·{" "}
+                  {formatPounds(inspectedWave.day.totalPence)}
+                </span>
+              ) : (
+                <span className="text-[var(--ink-muted)]">
+                  Hover or tap a day to inspect
+                </span>
+              )}
+            </div>
             <svg
               viewBox="0 0 300 76"
               className="w-full h-20"
               role="img"
               aria-label="7-day home energy rhythm curve"
+              onMouseLeave={() => setActiveWaveIdx(null)}
             >
               <defs>
                 <linearGradient id="rhythmFill" x1="0" y1="0" x2="0" y2="1">
@@ -435,34 +427,70 @@ export function AtAGlanceOverview({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              {wavePoints.map((pt) => {
+              {wavePoints.map((pt, idx) => {
                 const isBest = pt.day.date === lightestDay.date;
+                const isActive = activeWaveIdx === idx;
+                const dotColor = isBest ? "var(--amber-ring)" : "var(--offpeak)";
                 return (
-                  <circle
+                  <g
                     key={pt.day.date}
-                    cx={pt.x.toFixed(1)}
-                    cy={pt.y.toFixed(1)}
-                    r={isBest ? 4.5 : 3}
-                    fill={isBest ? "var(--amber-ring)" : "var(--offpeak)"}
-                    stroke="var(--bg-surface)"
-                    strokeWidth="1.5"
-                  />
+                    className="cursor-pointer"
+                    onMouseEnter={() => setActiveWaveIdx(idx)}
+                    onClick={() =>
+                      setActiveWaveIdx((prev) => (prev === idx ? null : idx))
+                    }
+                  >
+                    {isActive ? (
+                      <circle
+                        cx={pt.x.toFixed(1)}
+                        cy={pt.y.toFixed(1)}
+                        r="9"
+                        fill={dotColor}
+                        opacity="0.22"
+                      />
+                    ) : null}
+                    <circle
+                      cx={pt.x.toFixed(1)}
+                      cy={pt.y.toFixed(1)}
+                      r="12"
+                      fill="transparent"
+                    />
+                    <circle
+                      cx={pt.x.toFixed(1)}
+                      cy={pt.y.toFixed(1)}
+                      r={isActive ? 5.5 : isBest ? 4.5 : 3.5}
+                      fill={dotColor}
+                      stroke="var(--bg-surface)"
+                      strokeWidth="1.5"
+                    />
+                  </g>
                 );
               })}
             </svg>
             <div className="flex justify-between text-[11px] text-[var(--ink-muted)] px-1">
-              {data.last7Days.map((d) => (
-                <span
-                  key={d.date}
-                  className={
-                    d.date === lightestDay.date
-                      ? "font-semibold text-[var(--ink-primary)]"
-                      : ""
-                  }
-                >
-                  {d.dayLabel}
-                </span>
-              ))}
+              {data.last7Days.map((d, idx) => {
+                const isActive = activeWaveIdx === idx;
+                const isBest = d.date === lightestDay.date;
+                return (
+                  <button
+                    key={d.date}
+                    type="button"
+                    onMouseEnter={() => setActiveWaveIdx(idx)}
+                    onFocus={() => setActiveWaveIdx(idx)}
+                    onBlur={() => setActiveWaveIdx(null)}
+                    onClick={() =>
+                      setActiveWaveIdx((prev) => (prev === idx ? null : idx))
+                    }
+                    className={`rounded px-1 py-0.5 transition-colors cursor-pointer ${
+                      isActive || isBest
+                        ? "font-semibold text-[var(--ink-primary)]"
+                        : "hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {d.dayLabel}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -589,6 +617,36 @@ export function AtAGlanceOverview({
           </button>
         </div>
       </section>
+
+      {/* 3. One-Line Top Insight Strip linking to Insights tab */}
+      {topInsight ? (
+        <section
+          aria-label="Top energy recommendation"
+          className="rounded-2xl border border-[var(--peak-border)] bg-[var(--peak-bg)] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <Lightbulb
+              className="h-4 w-4 text-[var(--peak)] shrink-0 mt-0.5 sm:mt-0"
+              aria-hidden="true"
+            />
+            <span className="text-[var(--ink-primary)] leading-relaxed">
+              <strong className="text-[var(--peak)]">Top tip:</strong>{" "}
+              {topInsight.title} —{" "}
+              <span className="font-semibold tabular-nums">
+                {topInsight.impactLabel}
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab("insights")}
+            className="inline-flex items-center gap-1 font-semibold text-[var(--offpeak)] hover:underline cursor-pointer shrink-0 self-start sm:self-center"
+          >
+            View all {totalInsightsCount} insights
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </section>
+      ) : null}
 
       <ScoreExplainerDialog
         open={explainerOpen}

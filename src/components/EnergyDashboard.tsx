@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, Moon, Pencil, SlidersHorizontal, Sun } from "lucide-react";
+import { Check, Moon, Pencil, SlidersHorizontal, Sun, Wind } from "lucide-react";
 import { AtAGlanceOverview, type DashboardTab } from "./AtAGlanceOverview";
 import { ConnectOctopusDialog } from "./ConnectOctopusDialog";
 import { ElectricityAndGasSplit } from "./ElectricityAndGasSplit";
@@ -242,6 +242,12 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
     data.last7Days.find((d) => d.date === selectedDate) ?? data.yesterday;
   const isYesterday = selectedDay.date === data.yesterday.date;
   const activeSnapshot = data.snapshots[period];
+  const opportunityCount =
+    data.insights?.items.filter((i) => i.kind === "opportunity").length ?? 0;
+  const grid = data.gridCarbon;
+  const gridIsGreen = grid.index === "very low" || grid.index === "low";
+  const gridIndexCap =
+    grid.index.charAt(0).toUpperCase() + grid.index.slice(1);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-5 sm:py-7 space-y-5">
@@ -379,37 +385,65 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
           </div>
         </div>
 
-        {/* Primary View Tabs */}
-        <nav
-          aria-label="Dashboard sections"
-          className="flex items-center gap-1 border-b border-[var(--border-subtle)] overflow-x-auto"
-        >
-          {NAV_TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "text-[var(--ink-primary)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                {tab.label}
-                {active ? (
-                  <span
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--ink-primary)] rounded-full"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </button>
-            );
-          })}
-        </nav>
+        {/* Primary View Tabs + Compact UK Grid Greenness Pill */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)]">
+          <nav
+            aria-label="Dashboard sections"
+            className="flex items-center gap-1 overflow-x-auto"
+          >
+            {NAV_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {tab.label}
+                  {tab.id === "insights" && opportunityCount > 0 ? (
+                    <span className="rounded-full bg-[var(--peak-bg)] border border-[var(--peak-border)] px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-[var(--peak)]">
+                      {opportunityCount}
+                    </span>
+                  ) : null}
+                  {active ? (
+                    <span
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--ink-primary)] rounded-full"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div
+            className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs tabular-nums"
+            title={`UK National Grid: ${grid.gCo2PerKwh} gCO₂/kWh · ${grid.windPct}% wind${grid.solarPct > 0 ? `, ${grid.solarPct}% solar` : ""}`}
+          >
+            <Wind
+              className="h-3.5 w-3.5 text-[var(--offpeak)] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="text-[var(--ink-muted)]">UK Grid:</span>
+            <span
+              className={`font-semibold ${
+                gridIsGreen ? "text-[var(--offpeak)]" : "text-[var(--peak)]"
+              }`}
+            >
+              {gridIndexCap}
+            </span>
+            <span className="text-[var(--ink-muted)]">
+              · {grid.renewablesPct}% green
+            </span>
+          </div>
+        </div>
       </header>
 
       {/* Tab Content */}
