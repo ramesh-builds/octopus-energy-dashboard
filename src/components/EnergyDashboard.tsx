@@ -5,6 +5,7 @@ import { Check, Moon, Pencil, SlidersHorizontal, Sun, Wind } from "lucide-react"
 import { AtAGlanceOverview, type DashboardTab } from "./AtAGlanceOverview";
 import { ConnectOctopusDialog } from "./ConnectOctopusDialog";
 import { ElectricityAndGasSplit } from "./ElectricityAndGasSplit";
+import { FuelPeriodCards } from "./FuelPeriodCards";
 import { InsightsPanel } from "./InsightsPanel";
 import { MonthlyBudgetCard } from "./MonthlyBudgetCard";
 import { PeriodHistoryChart } from "./PeriodHistoryChart";
@@ -463,42 +464,32 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
 
         {activeTab === "electricity" ? (
           <>
-            <ElectricityAndGasSplit
-              snapshot={activeSnapshot}
-              period={period}
-              onChangePeriod={setPeriod}
-              currentMonthIndex={data.currentMonthIndex}
+            <FuelPeriodCards
+              fuel="electricity"
+              snapshots={data.snapshots}
               tariff={data.tariff}
-              householdSize={householdSize}
-              hasEv={hasEv}
-              onChangeSize={updateHouseholdSize}
-              onToggleEv={toggleHasEv}
-              fuelFilter="electricity"
-              showBenchmark={false}
             />
-            <TariffClockHero tariff={data.tariff} />
-            <UsagePatternsCard
-              key="patterns-elec"
-              patterns={data.patterns}
-              initialMetric="elec"
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-5">
+                <TariffClockHero tariff={data.tariff} />
+              </div>
+              <div className="lg:col-span-7">
+                <UsagePatternsCard
+                  key="patterns-elec"
+                  patterns={data.patterns}
+                  initialMetric="elec"
+                />
+              </div>
+            </div>
           </>
         ) : null}
 
         {activeTab === "gas" ? (
           <>
-            <ElectricityAndGasSplit
-              snapshot={activeSnapshot}
-              period={period}
-              onChangePeriod={setPeriod}
-              currentMonthIndex={data.currentMonthIndex}
+            <FuelPeriodCards
+              fuel="gas"
+              snapshots={data.snapshots}
               tariff={data.tariff}
-              householdSize={householdSize}
-              hasEv={hasEv}
-              onChangeSize={updateHouseholdSize}
-              onToggleEv={toggleHasEv}
-              fuelFilter="gas"
-              showBenchmark={false}
             />
             <UsagePatternsCard
               key="patterns-gas"
