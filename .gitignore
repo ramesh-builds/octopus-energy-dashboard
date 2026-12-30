@@ -1,0 +1,29 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build & static export
+/.next/
+/out/
+/build
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Personal secrets, data & screenshots (never commit)
+.env*
+!.env.example
+/data/
+/screenshots/
+*.log
+
+# OS & editor files
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
