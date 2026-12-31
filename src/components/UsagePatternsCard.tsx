@@ -8,6 +8,7 @@ import type { UsagePatternSummary } from "@/lib/octopus/types";
 interface UsagePatternsCardProps {
   patterns: UsagePatternSummary;
   initialMetric?: "cost" | "elec" | "gas";
+  fuelScope?: "all" | "elec" | "gas";
 }
 
 type PatternMetric = "cost" | "elec" | "gas";
@@ -15,8 +16,17 @@ type PatternMetric = "cost" | "elec" | "gas";
 export function UsagePatternsCard({
   patterns,
   initialMetric = "cost",
+  fuelScope = "all",
 }: UsagePatternsCardProps) {
-  const [metric, setMetric] = useState<PatternMetric>(initialMetric);
+  const [selectedMetric, setSelectedMetric] =
+    useState<PatternMetric>(initialMetric);
+
+  const metric: PatternMetric =
+    fuelScope === "elec"
+      ? "elec"
+      : fuelScope === "gas"
+        ? "gas"
+        : selectedMetric;
 
   const activePeak =
     metric === "cost"
@@ -25,6 +35,32 @@ export function UsagePatternsCard({
         ? patterns.peakElec
         : patterns.peakGas;
 
+  const totalAvgElecKwh = patterns.buckets.reduce(
+    (acc, b) => acc + b.avgElecKwh,
+    0
+  );
+  const totalAvgGasKwh = patterns.buckets.reduce(
+    (acc, b) => acc + b.avgGasKwh,
+    0
+  );
+  const peakBucket =
+    patterns.buckets.find((b) => b.id === activePeak.bucketId) ??
+    patterns.buckets[0];
+
+  const headingTitle =
+    fuelScope === "elec"
+      ? `When you use electricity the most (${patterns.daysSampled}-day pattern)`
+      : fuelScope === "gas"
+        ? `When you use gas the most (${patterns.daysSampled}-day pattern)`
+        : `When you use energy the most (${patterns.daysSampled}-day pattern)`;
+
+  const subtitleText =
+    fuelScope === "elec"
+      ? `Most of your electricity runs ${patterns.peakElec.label} (${patterns.peakElec.sharePct}% of kWh), with your busiest 2h window at ${patterns.peakElec.busiestTwoHourLabel}.`
+      : fuelScope === "gas"
+        ? `Most of your gas runs in the ${patterns.peakGas.label} (${patterns.peakGas.sharePct}% of kWh), with your busiest 2h window at ${patterns.peakGas.busiestTwoHourLabel}.`
+        : patterns.takeaway;
+
   return (
     <section
       aria-labelledby="usage-patterns-heading"
@@ -32,121 +68,205 @@ export function UsagePatternsCard({
     >
       <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2
-            id="usage-patterns-heading"
-            className="text-base font-semibold text-[var(--ink-primary)]"
-          >
-            When you use energy the most ({patterns.daysSampled}-day pattern)
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-muted)] leading-relaxed">
-            {patterns.takeaway}
-          </p>
+          <div>
+            <h2
+              id="usage-patterns-heading"
+              className="text-base font-semibold text-[var(--ink-primary)]"
+            >
+              {headingTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)] leading-relaxed">
+              {subtitleText}
+            </p>
+          </div>
+
+          {fuelScope === "all" ? (
+            <div
+              className="inline-flex shrink-0 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-xs"
+              role="tablist"
+              aria-label="Pattern breakdown metric"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={metric === "cost"}
+                onClick={() => setSelectedMetric("cost")}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  metric === "cost"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                Spend (£)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={metric === "elec"}
+                onClick={() => setSelectedMetric("elec")}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  metric === "elec"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                Electricity
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={metric === "gas"}
+                onClick={() => setSelectedMetric("gas")}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  metric === "gas"
+                    ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                Gas
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <div
-          className="inline-flex shrink-0 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-xs"
-          role="tablist"
-          aria-label="Pattern breakdown metric"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={metric === "cost"}
-            onClick={() => setMetric("cost")}
-            className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-              metric === "cost"
-                ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            Spend (£)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={metric === "elec"}
-            onClick={() => setMetric("elec")}
-            className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-              metric === "elec"
-                ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            Electricity
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={metric === "gas"}
-            onClick={() => setMetric("gas")}
-            className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
-              metric === "gas"
-                ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
-                : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            Gas
-          </button>
-        </div>
-      </div>
+        {/* Concise habit callouts — scoped to the active fuel when fuelScope !== "all" */}
+        {fuelScope === "elec" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                Most electricity used
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {patterns.peakElec.label}
+                </span>
+                <span className="text-xs font-semibold text-[var(--offpeak)]">
+                  {patterns.peakElec.sharePct}% of kWh
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                Peak 2h window: {patterns.peakElec.busiestTwoHourLabel}
+              </div>
+            </div>
 
-      {/* Three concise habit callouts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            Highest £ spend
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Daily electricity average
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {totalAvgElecKwh.toFixed(1)} kWh/day
+                </span>
+                <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                  {patterns.daysSampled}-day avg
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                {peakBucket
+                  ? `${peakBucket.label} avg: ${peakBucket.avgElecKwh.toFixed(1)} kWh/day`
+                  : `${patterns.daysSampled} days sampled`}
+              </div>
+            </div>
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-            <span className="text-base font-semibold text-[var(--ink-primary)]">
-              {patterns.peakCost.label}
-            </span>
-            <span className="text-xs font-semibold text-[var(--peak)]">
-              {patterns.peakCost.sharePct}% of spend
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
-            Peak 2h window: {patterns.peakCost.busiestTwoHourLabel}
-          </div>
-        </div>
+        ) : fuelScope === "gas" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                Most gas used
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {patterns.peakGas.label}
+                </span>
+                <span className="text-xs font-semibold text-[var(--gas)]">
+                  {patterns.peakGas.sharePct}% of kWh
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                Peak 2h window: {patterns.peakGas.busiestTwoHourLabel}
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-            Most Electricity used
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Daily gas average
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {totalAvgGasKwh.toFixed(1)} kWh/day
+                </span>
+                <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                  {patterns.daysSampled}-day avg
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                {peakBucket
+                  ? `${peakBucket.label} avg: ${peakBucket.avgGasKwh.toFixed(1)} kWh/day`
+                  : `${patterns.daysSampled} days sampled`}
+              </div>
+            </div>
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-            <span className="text-base font-semibold text-[var(--ink-primary)]">
-              {patterns.peakElec.label}
-            </span>
-            <span className="text-xs font-semibold text-[var(--offpeak)]">
-              {patterns.peakElec.sharePct}% of kWh
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
-            Peak 2h window: {patterns.peakElec.busiestTwoHourLabel}
-          </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Highest £ spend
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {patterns.peakCost.label}
+                </span>
+                <span className="text-xs font-semibold text-[var(--peak)]">
+                  {patterns.peakCost.sharePct}% of spend
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                Peak 2h window: {patterns.peakCost.busiestTwoHourLabel}
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            Most Gas used
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                Most Electricity used
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {patterns.peakElec.label}
+                </span>
+                <span className="text-xs font-semibold text-[var(--offpeak)]">
+                  {patterns.peakElec.sharePct}% of kWh
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                Peak 2h window: {patterns.peakElec.busiestTwoHourLabel}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                Most Gas used
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <span className="text-base font-semibold text-[var(--ink-primary)]">
+                  {patterns.peakGas.label}
+                </span>
+                <span className="text-xs font-semibold text-[var(--gas)]">
+                  {patterns.peakGas.sharePct}% of kWh
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
+                Peak 2h window: {patterns.peakGas.busiestTwoHourLabel}
+              </div>
+            </div>
           </div>
-          <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
-            <span className="text-base font-semibold text-[var(--ink-primary)]">
-              {patterns.peakGas.label}
-            </span>
-            <span className="text-xs font-semibold text-[var(--gas)]">
-              {patterns.peakGas.sharePct}% of kWh
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-[var(--ink-muted)] tabular-nums">
-            Peak 2h window: {patterns.peakGas.busiestTwoHourLabel}
-          </div>
-        </div>
-      </div>
+        )}
       </div>
 
       {/* 4-Block Time-of-Day Distribution Bars */}
