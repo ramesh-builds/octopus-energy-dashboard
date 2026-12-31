@@ -10,7 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "My Octopus — Home Energy Dashboard",
+  title: "Home Energy Dashboard — for Octopus Energy",
   description:
     "Plain-English electricity and gas costs, smart energy rings, and UK Ofgem benchmarks for Octopus Energy.",
 };
