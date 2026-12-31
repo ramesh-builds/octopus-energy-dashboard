@@ -1,6 +1,8 @@
-# My Octopus — Home Energy Dashboard
+# Home Energy Dashboard (for Octopus Energy)
 
-A clean, private UK smart meter dashboard for **Octopus Energy** that turns raw half-hourly Electricity and Gas readings into plain-English costs, an Energy Rings score, UK Ofgem benchmarks, and automated cost-saving insights.
+A clean, private UK smart meter dashboard for **Octopus Energy** customers that turns raw half-hourly Electricity and Gas readings into plain-English costs, an Energy Rings score, UK Ofgem benchmarks, and automated cost-saving insights.
+
+> **Disclaimer:** Independent, unofficial open-source project built against Octopus Energy's public REST API. Not affiliated with, endorsed by, or sponsored by Octopus Energy Group Ltd.
 
 ---
 
@@ -16,10 +18,10 @@ A clean, private UK smart meter dashboard for **Octopus Energy** that turns raw 
 ### Electricity &amp; 24-Hour Tariff Schedule
 ![Electricity &amp; 24-Hour Tariff Schedule (Dark Mode)](docs/screenshots/electricity-dark.png)
 
-### Gas Heating &amp; Time-of-Day Patterns
-![Gas Heating &amp; Time-of-Day Patterns (Dark Mode)](docs/screenshots/gas-dark.png)
+### Gas Tariff Plan &amp; 30-Day Usage Patterns
+![Gas Tariff Plan &amp; 30-Day Usage Patterns (Dark Mode)](docs/screenshots/gas-dark.png)
 
-### Trends (Daily Breakdown, Direct Debit &amp; 12-Month History)
+### Trends (4-KPI Strip, Fuel Filters, Inline Day Inspector &amp; Direct Debit Curve)
 ![Trends (Dark Mode)](docs/screenshots/trends-dark.png)
 
 ### UK Benchmark (Seasonally Adjusted Ofgem Comparison)
@@ -35,8 +37,8 @@ A clean, private UK smart meter dashboard for **Octopus Energy** that turns raw 
 ## Features
 
 - **Overview (Energy Rings):** Home Energy Score (0–100) derived from your real 7-day smart meter readings, off-peak savings in everyday equivalents, 7-day energy rhythm curve, week-over-week comparison, live UK National Grid carbon intensity & renewables %, and a Light/Dark theme toggle.
-- **Electricity & Gas Tabs:** Separate meter summaries across Week / Month / Year, 24-hour tariff rate schedule & appliance savings estimator (Intelligent Go, Octopus Go, Cosy), and 7-day time-of-day usage patterns.
-- **Trends Tab:** Half-hourly (48-slot) spike inspector, 7-day / 4-week / 12-month stacked cost & kWh history, and optional monthly Direct Debit pace tracker.
+- **Electricity & Gas Tabs:** Side-by-side Week / Month / Year meter summaries, matching 24-hour tariff & flat-rate plan panels with appliance/heating cost guides (Intelligent Go, Octopus Go, Cosy, and Octopus Gas), and fuel-scoped **30-day** time-of-day usage patterns.
+- **Trends Tab:** Trend-first 4-KPI summary strip, stacked Electricity vs. Gas history (Week / Month / Year, £ / kWh) with a dashed average baseline and clickable fuel filter pills, an inline 48-slot half-hourly Day Inspector, a 24-hour proportional rhythm strip, and a cumulative Monthly Direct Debit pace curve.
 - **UK Benchmark Tab:** Seasonally adjusted comparison against official UK Ofgem Typical Domestic Consumption Values (Small / Medium / Large home + optional EV adjustment).
 - **Insights Tab:** 100% local, deterministic Python analysis engine flagging overnight gas drift, off-peak cutoff spillover, summer baseline usage, and always-on standby draw (Watts).
 
