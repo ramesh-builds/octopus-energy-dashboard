@@ -15,14 +15,21 @@ interface TariffClockHeroProps {
 
 interface ApplianceEstimate {
   name: string;
-  kwh: number;
+  kwhA: number;
+  kwhC: number;
+  kwhE: number;
+  fixed?: boolean;
 }
 
+/**
+ * Typical per-cycle energy use (kWh) across modern UK rescaled A–G labels (2021+):
+ * A ≈ old A+++ (modern eco / heat-pump) · C ≈ typical UK home · E ≈ older legacy/vented
+ */
 const APPLIANCES: ApplianceEstimate[] = [
-  { name: "Washing machine (1.5 kWh)", kwh: 1.5 },
-  { name: "Dishwasher (1.4 kWh)", kwh: 1.4 },
-  { name: "Tumble dryer (2.8 kWh)", kwh: 2.8 },
-  { name: "EV top-up (20 kWh)", kwh: 20 },
+  { name: "Washing machine (Eco)", kwhA: 0.49, kwhC: 0.75, kwhE: 1.35 },
+  { name: "Dishwasher (Eco)", kwhA: 0.55, kwhC: 0.9, kwhE: 1.45 },
+  { name: "Tumble dryer (full load)", kwhA: 1.65, kwhC: 2.4, kwhE: 4.2 },
+  { name: "EV top-up (20 kWh)", kwhA: 20, kwhC: 20, kwhE: 20, fixed: true },
 ];
 
 function getLondonMinuteOfDay(date: Date): number {
@@ -44,6 +51,7 @@ function getLondonMinuteOfDay(date: Date): number {
 export function TariffClockHero({ tariff }: TariffClockHeroProps) {
   const [nowMinute, setNowMinute] = useState<number>(1110);
   const [clockSynced, setClockSynced] = useState(false);
+  const [guideRate, setGuideRate] = useState<"offpeak" | "day">("offpeak");
 
   useEffect(() => {
     const sync = () => {
@@ -175,40 +183,120 @@ export function TariffClockHero({ tariff }: TariffClockHeroProps) {
         </div>
       </div>
 
-      {/* Compact Appliance Cost Table */}
-      <div className="pt-4 border-t border-[var(--border-subtle)]">
-        <div className="flex items-center justify-between text-xs font-medium text-[var(--ink-secondary)] mb-2.5">
+      {/* Compact Appliance Cost Table by UK Energy Rating (A / C / E) */}
+      <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--ink-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <Zap className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
             Appliance cost guide
           </span>
-          <span className="text-[11px] font-normal text-[var(--ink-muted)]">
-            Off-peak vs. daytime
-          </span>
+
+          <div
+            className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[11px] tabular-nums"
+            role="tablist"
+            aria-label="Appliance guide tariff rate"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={guideRate === "offpeak"}
+              onClick={() => setGuideRate("offpeak")}
+              className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                guideRate === "offpeak"
+                  ? "bg-[var(--bg-surface)] text-[var(--offpeak)] shadow-xs"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              Off-peak ({tariff.offPeakRatePence.toFixed(1)}p)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={guideRate === "day"}
+              onClick={() => setGuideRate("day")}
+              className={`rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                guideRate === "day"
+                  ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              }`}
+            >
+              Day ({tariff.standardRatePence.toFixed(1)}p)
+            </button>
+          </div>
         </div>
 
-        <div className="divide-y divide-[var(--border-subtle)] text-xs tabular-nums">
-          {APPLIANCES.map((item) => {
-            const offPeakPence = item.kwh * tariff.offPeakRatePence;
-            const dayPence = item.kwh * tariff.standardRatePence;
-            return (
-              <div
-                key={item.name}
-                className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+        <table className="w-full text-xs tabular-nums border-collapse">
+          <thead>
+            <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--ink-muted)] text-left">
+              <th scope="col" className="py-1.5 font-medium">
+                Appliance
+              </th>
+              <th
+                scope="col"
+                className="py-1.5 font-medium text-right text-[var(--offpeak)]"
               >
-                <span className="text-[var(--ink-secondary)]">{item.name}</span>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <span className="font-semibold text-[var(--offpeak)]">
-                    {formatPenceOrPounds(offPeakPence)}
-                  </span>
-                  <span className="text-[var(--ink-muted)]">
-                    vs {formatPenceOrPounds(dayPence)}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                A-rated
+              </th>
+              <th scope="col" className="py-1.5 font-medium text-right">
+                C-rated
+              </th>
+              <th
+                scope="col"
+                className="py-1.5 font-medium text-right text-[var(--peak)]"
+              >
+                E-rated
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-subtle)]">
+            {APPLIANCES.map((item) => {
+              const rate =
+                guideRate === "offpeak"
+                  ? tariff.offPeakRatePence
+                  : tariff.standardRatePence;
+              const isOff = guideRate === "offpeak";
+
+              return (
+                <tr key={item.name}>
+                  <td className="py-2 text-[var(--ink-secondary)]">
+                    {item.name}
+                  </td>
+                  {item.fixed ? (
+                    <td
+                      colSpan={3}
+                      className={`py-2 text-right font-semibold ${
+                        isOff
+                          ? "text-[var(--offpeak)]"
+                          : "text-[var(--ink-primary)]"
+                      }`}
+                    >
+                      {formatPenceOrPounds(item.kwhA * rate)}{" "}
+                      <span className="font-normal text-[var(--ink-muted)]">
+                        (fixed)
+                      </span>
+                    </td>
+                  ) : (
+                    <>
+                      <td className="py-2 text-right font-semibold text-[var(--offpeak)]">
+                        {formatPenceOrPounds(item.kwhA * rate)}
+                      </td>
+                      <td className="py-2 text-right font-medium text-[var(--ink-primary)]">
+                        {formatPenceOrPounds(item.kwhC * rate)}
+                      </td>
+                      <td className="py-2 text-right text-[var(--ink-muted)]">
+                        {formatPenceOrPounds(item.kwhE * rate)}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <p className="text-[11px] text-[var(--ink-muted)]">
+          UK rescaled A–G labels: A (modern eco/heat-pump) · C (typical UK) · E (older legacy)
+        </p>
       </div>
     </section>
   );
