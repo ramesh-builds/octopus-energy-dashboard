@@ -28,9 +28,10 @@ export function UsagePatternsCard({
   return (
     <section
       aria-labelledby="usage-patterns-heading"
-      className="dashboard-card p-5 sm:p-6 space-y-5"
+      className="dashboard-card p-5 sm:p-6 h-full flex flex-col justify-between gap-5"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2
             id="usage-patterns-heading"
@@ -145,6 +146,7 @@ export function UsagePatternsCard({
             Peak 2h window: {patterns.peakGas.busiestTwoHourLabel}
           </div>
         </div>
+      </div>
       </div>
 
       {/* 4-Block Time-of-Day Distribution Bars */}
