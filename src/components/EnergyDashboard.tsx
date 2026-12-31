@@ -6,6 +6,7 @@ import { AtAGlanceOverview, type DashboardTab } from "./AtAGlanceOverview";
 import { ConnectOctopusDialog } from "./ConnectOctopusDialog";
 import { ElectricityAndGasSplit } from "./ElectricityAndGasSplit";
 import { FuelPeriodCards } from "./FuelPeriodCards";
+import { GasTariffCard } from "./GasTariffCard";
 import { InsightsPanel } from "./InsightsPanel";
 import { TariffClockHero } from "./TariffClockHero";
 import { TrendsView } from "./TrendsView";
@@ -488,11 +489,18 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
               snapshots={data.snapshots}
               tariff={data.tariff}
             />
-            <UsagePatternsCard
-              key="patterns-gas"
-              patterns={data.patterns}
-              initialMetric="gas"
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-5">
+                <GasTariffCard tariff={data.tariff} />
+              </div>
+              <div className="lg:col-span-7">
+                <UsagePatternsCard
+                  key="patterns-gas"
+                  patterns={data.patterns}
+                  initialMetric="gas"
+                />
+              </div>
+            </div>
           </>
         ) : null}
 
