@@ -220,7 +220,7 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
       <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 space-y-5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
-            My Octopus — Welcome, {householdNames}
+            Home Energy — Welcome, {householdNames}
           </h1>
         </div>
         {loadError ? (
@@ -256,7 +256,7 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
-                My Octopus — Welcome,{" "}
+                Home Energy — Welcome,{" "}
                 {editingNames ? null : <span>{householdNames}</span>}
               </h1>
 
