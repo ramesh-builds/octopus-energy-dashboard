@@ -50,6 +50,7 @@ class TestEnergyMathAndInsights(unittest.TestCase):
             self.assertEqual(len(payload["last7Days"]), 7)
             self.assertEqual(len(payload["yesterday"]["slots"]), 48)
             self.assertEqual(len(payload["patterns"]["buckets"]), 4)
+            self.assertEqual(payload["patterns"]["daysSampled"], 30)
             self.assertEqual(len(payload["snapshots"]["week"]["bars"]), 7)
             self.assertEqual(len(payload["snapshots"]["month"]["bars"]), 4)
             self.assertEqual(len(payload["snapshots"]["year"]["bars"]), 12)
