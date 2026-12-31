@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# GitHub Issue & PR Workflow
+
+All code, documentation, or test changes pushed to `ramesh-builds/octopus-energy-dashboard` must follow standard GitHub Issue → Branch → PR best practices. Never push changes directly to `main`.
+
+1. **Create a tracking Issue first:** Raise a GitHub Issue describing the change and apply the appropriate label:
+   - `enhancement` — improvements or UX polish to existing features
+   - `feature` (or `enhancement` if `feature` label is not present; create the `feature` label once if needed) — new capabilities
+   - `bug` — defects or regressions
+2. **Work on a dedicated branch:** Create a descriptive branch from `main` referencing the issue number (e.g. `feat/12-short-slug`, `fix/14-short-slug`, or `enhance/15-short-slug`).
+3. **Commit with GitHub identity & verification:** Ensure commits use `ramesh-builds <372260227+ramesh-builds@users.noreply.github.com>`, and verify `npm run lint`, `npm run build`, and `python3 -m unittest discover -s tests -v` pass before opening the PR.
+4. **Open a Pull Request linked to the Issue:** Create a PR targeting `main` with a concise summary, test results, and `Closes #<issue-number>` in the PR body.
+5. **Merge & clean up:** Merge the PR cleanly into `main` (squash or merge commit), delete the merged feature branch, and confirm the linked Issue is closed.
