@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-My Octopus — Home Energy Dashboard Server
+Home Energy Dashboard Server (for Octopus Energy)
 Pure Python 3 standard-library HTTP server (no Flask/FastAPI/pip required).
 Serves the built static frontend from ./out and provides GET /api/energy
 with live Octopus Energy API + UK National Grid Carbon Intensity integration.
@@ -1285,7 +1285,7 @@ class OctopusDashboardHandler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     global CUSTOM_ENV_FILE
-    parser = argparse.ArgumentParser(description="My Octopus Home Energy Dashboard server")
+    parser = argparse.ArgumentParser(description="Home Energy Dashboard server (for Octopus Energy)")
     parser.add_argument("--port", type=int, default=None, help="HTTP port (default: 8767)")
     parser.add_argument("--env-file", type=str, default=None, help="Path to private .env.local file")
     args = parser.parse_args()
@@ -1301,13 +1301,13 @@ def main() -> None:
         print(f"WARNING: Static directory not found at {STATIC_DIR}. Run 'npm run build' first.", flush=True)
 
     server = ThreadingHTTPServer((host, port), OctopusDashboardHandler)
-    print(f"My Octopus Dashboard running at http://localhost:{port}/MyEnergyDashboard", flush=True)
+    print(f"Home Energy Dashboard running at http://localhost:{port}/MyEnergyDashboard", flush=True)
     if CUSTOM_ENV_FILE:
         print(f"Using env file: {CUSTOM_ENV_FILE}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down My Octopus Dashboard.", flush=True)
+        print("\nShutting down Home Energy Dashboard.", flush=True)
     finally:
         server.server_close()
 
