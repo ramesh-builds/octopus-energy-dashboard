@@ -476,6 +476,7 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
                   key="patterns-elec"
                   patterns={data.patterns}
                   initialMetric="elec"
+                  fuelScope="elec"
                 />
               </div>
             </div>
@@ -498,6 +499,7 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
                   key="patterns-gas"
                   patterns={data.patterns}
                   initialMetric="gas"
+                  fuelScope="gas"
                 />
               </div>
             </div>

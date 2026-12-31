@@ -754,10 +754,12 @@ def build_demo_dashboard(
     tariff = TARIFF_PRESETS.get(tariff_id, TARIFF_PRESETS["intelligent-go"])
     now = datetime.datetime.now(datetime.timezone.utc)
 
-    last_7_days = []
-    for offset in range(7, 0, -1):
+    last_30_days = []
+    for offset in range(30, 0, -1):
         d = now - datetime.timedelta(days=offset)
-        last_7_days.append(generate_demo_day(d.strftime("%Y-%m-%d"), 7 - offset, tariff))
+        last_30_days.append(generate_demo_day(d.strftime("%Y-%m-%d"), 30 - offset, tariff))
+
+    last_7_days = last_30_days[-7:]
 
     yesterday = last_7_days[-1]
     seven_day_avg = round(sum(d["totalPence"] for d in last_7_days) / len(last_7_days), 1)
@@ -880,7 +882,7 @@ def build_demo_dashboard(
         "bars": year_bars,
     }
 
-    patterns = build_usage_patterns(last_7_days)
+    patterns = build_usage_patterns(last_30_days)
     insights = generate_insights(last_7_days, patterns, week, month, year, tariff, now.month - 1)
 
     payload: Dict[str, Any] = {
@@ -1092,7 +1094,7 @@ def fetch_live_dashboard(
 
     now = datetime.datetime.now(datetime.timezone.utc)
     period_to = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    week_from = period_to - datetime.timedelta(days=7)
+    pattern_from = period_to - datetime.timedelta(days=30)
     month_from = period_to - datetime.timedelta(days=28)
     year_from = period_to.replace(year=period_to.year - 1, day=1)
 
@@ -1106,7 +1108,7 @@ def fetch_live_dashboard(
         else None
     )
 
-    q7 = f"?period_from={fmt_iso(week_from)}&period_to={fmt_iso(period_to)}&page_size=400&order_by=period"
+    q30 = f"?period_from={fmt_iso(pattern_from)}&period_to={fmt_iso(period_to)}&page_size=1500&order_by=period"
     qm = f"?period_from={fmt_iso(month_from)}&period_to={fmt_iso(period_to)}&group_by=week&order_by=period"
     qy = f"?period_from={fmt_iso(year_from)}&period_to={fmt_iso(period_to)}&group_by=month&order_by=period"
 
@@ -1118,8 +1120,8 @@ def fetch_live_dashboard(
         except Exception:
             return []
 
-    elec_7 = fetch_octopus_api(f"{elec_base}{q7}", api_key).get("results") or []
-    gas_7 = safe_results(f"{gas_base}{q7}" if gas_base else None)
+    elec_30 = fetch_octopus_api(f"{elec_base}{q30}", api_key).get("results") or []
+    gas_30 = safe_results(f"{gas_base}{q30}" if gas_base else None)
     elec_m = sorted(safe_results(f"{elec_base}{qm}"), key=lambda r: r.get("interval_start", ""))
     gas_m = sorted(safe_results(f"{gas_base}{qm}" if gas_base else None), key=lambda r: r.get("interval_start", ""))
     elec_y = sorted(safe_results(f"{elec_base}{qy}"), key=lambda r: r.get("interval_start", ""))
@@ -1129,10 +1131,10 @@ def fetch_live_dashboard(
     gas_smets2 = env.get("OCTOPUS_GAS_IS_SMETS2", "true").lower() != "false"
     gas_mult = (1.02264 * 39.2 / 3.6) if gas_smets2 else 1.0
 
-    gas_by_slot = {row["interval_start"]: float(row["consumption"]) * gas_mult for row in gas_7}
+    gas_by_slot = {row["interval_start"]: float(row["consumption"]) * gas_mult for row in gas_30}
     slots_by_date: Dict[str, List[Dict[str, Any]]] = {}
 
-    for row in elec_7:
+    for row in elec_30:
         istart = row["interval_start"]
         date_iso = istart[:10]
         # Parse HH:MM from ISO string
@@ -1153,11 +1155,12 @@ def fetch_live_dashboard(
             "gasCostPence": round(g_kwh * tariff["gasUnitRatePence"], 2),
         })
 
-    sorted_dates = sorted(slots_by_date.keys())[-7:]
-    last_7_days = [
+    sorted_dates_30 = sorted(slots_by_date.keys())[-30:]
+    last_30_days = [
         summarize_day(d, sorted(slots_by_date[d], key=lambda s: s["minuteOfDay"]), tariff)
-        for d in sorted_dates
+        for d in sorted_dates_30
     ]
+    last_7_days = last_30_days[-7:]
     if not last_7_days:
         raise ValueError("Octopus returned no smart meter readings for the last 7 days.")
 
@@ -1179,7 +1182,7 @@ def fetch_live_dashboard(
         elec_y[-12:], gas_y[-12:], gas_mult, off_ratio, tariff, 30.4,
     )
 
-    patterns = build_usage_patterns(last_7_days)
+    patterns = build_usage_patterns(last_30_days)
     insights = generate_insights(last_7_days, patterns, week_snap, month_snap, year_snap, tariff, now.month - 1)
     masked = f"{account_number[:3]}••••{account_number[-2:]}" if len(account_number) > 4 else "A-****"
     result = {
