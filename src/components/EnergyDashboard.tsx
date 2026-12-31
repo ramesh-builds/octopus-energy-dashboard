@@ -7,11 +7,9 @@ import { ConnectOctopusDialog } from "./ConnectOctopusDialog";
 import { ElectricityAndGasSplit } from "./ElectricityAndGasSplit";
 import { FuelPeriodCards } from "./FuelPeriodCards";
 import { InsightsPanel } from "./InsightsPanel";
-import { MonthlyBudgetCard } from "./MonthlyBudgetCard";
-import { PeriodHistoryChart } from "./PeriodHistoryChart";
 import { TariffClockHero } from "./TariffClockHero";
+import { TrendsView } from "./TrendsView";
 import { UsagePatternsCard } from "./UsagePatternsCard";
-import { YesterdayBreakdown } from "./YesterdayBreakdown";
 import type { HouseholdSize } from "@/lib/octopus/ofgem";
 import type {
   DashboardPayload,
@@ -241,7 +239,6 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
 
   const selectedDay =
     data.last7Days.find((d) => d.date === selectedDate) ?? data.yesterday;
-  const isYesterday = selectedDay.date === data.yesterday.date;
   const activeSnapshot = data.snapshots[period];
   const opportunityCount =
     data.insights?.items.filter((i) => i.kind === "opportunity").length ?? 0;
@@ -523,42 +520,16 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
         ) : null}
 
         {activeTab === "trends" ? (
-          <>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8">
-                <YesterdayBreakdown
-                  day={selectedDay}
-                  isYesterday={isYesterday}
-                  sevenDayAvgPence={data.sevenDayAvgPence}
-                />
-              </div>
-              <div className="lg:col-span-4">
-                <MonthlyBudgetCard
-                  monthToDatePence={data.monthToDatePence}
-                  projectedMonthPence={data.projectedMonthPence}
-                  daysElapsedInMonth={data.daysElapsedInMonth}
-                  daysInMonth={data.daysInMonth}
-                  directDebitPounds={directDebitPounds}
-                  onChangeDirectDebit={updateDirectDebit}
-                  offPeakSharePct={selectedDay.offPeakSharePct}
-                />
-              </div>
-            </div>
-
-            <PeriodHistoryChart
-              period={period}
-              onChangePeriod={setPeriod}
-              snapshot={activeSnapshot}
-              selectedDate={selectedDay.date}
-              onSelectDate={setSelectedDate}
-            />
-
-            <UsagePatternsCard
-              key="patterns-cost"
-              patterns={data.patterns}
-              initialMetric="cost"
-            />
-          </>
+          <TrendsView
+            data={data}
+            period={period}
+            onChangePeriod={setPeriod}
+            snapshot={activeSnapshot}
+            selectedDay={selectedDay}
+            onSelectDate={setSelectedDate}
+            directDebitPounds={directDebitPounds}
+            onChangeDirectDebit={updateDirectDebit}
+          />
         ) : null}
       </main>
 
