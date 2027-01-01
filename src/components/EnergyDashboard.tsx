@@ -477,6 +477,8 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
                   patterns={data.patterns}
                   initialMetric="elec"
                   fuelScope="elec"
+                  last7Days={data.last7Days}
+                  tariff={data.tariff}
                 />
               </div>
             </div>
@@ -500,6 +502,8 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
                   patterns={data.patterns}
                   initialMetric="gas"
                   fuelScope="gas"
+                  last7Days={data.last7Days}
+                  tariff={data.tariff}
                 />
               </div>
             </div>
