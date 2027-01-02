@@ -543,6 +543,7 @@ export function EnergyDashboard({ initialData }: EnergyDashboardProps) {
             onSelectDate={setSelectedDate}
             directDebitPounds={directDebitPounds}
             onChangeDirectDebit={updateDirectDebit}
+            theme={theme}
           />
         ) : null}
       </main>

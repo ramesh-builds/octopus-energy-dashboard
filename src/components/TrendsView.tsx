@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { Check, Clock, Flame, Pencil, Zap } from "lucide-react";
+import { EnergyActivityHeatmap } from "./EnergyActivityHeatmap";
+import {
+  TremorDirectDebitAreaChart,
+  TremorSmartShiftTracker,
+  TremorStackedBarChart,
+  type FuelKey,
+} from "./TrendsCharts";
 import {
   formatMinuteClock,
   formatPenceOrPounds,
@@ -24,9 +31,9 @@ interface TrendsViewProps {
   onSelectDate: (date: string) => void;
   directDebitPounds: number;
   onChangeDirectDebit: (pounds: number) => void;
+  theme: "light" | "dark";
 }
 
-type FuelKey = "offpeak" | "peak" | "gas" | "standing";
 type PatternMetric = "cost" | "elec" | "gas";
 
 const PERIOD_TABS: Array<{ id: SnapshotPeriod; label: string }> = [
@@ -77,6 +84,7 @@ export function TrendsView({
   onSelectDate,
   directDebitPounds,
   onChangeDirectDebit,
+  theme,
 }: TrendsViewProps) {
   const [unit, setUnit] = useState<"cost" | "kwh">("cost");
   const [fuels, setFuels] = useState<Record<FuelKey, boolean>>({
@@ -118,8 +126,6 @@ export function TrendsView({
   const filteredTotal = barValues.reduce((acc, v) => acc + v, 0);
   const barCount = Math.max(snapshot.bars.length, 1);
   const avgVal = filteredTotal / barCount;
-  const maxVal = Math.max(...barValues, 1);
-  const avgBottomPct = Math.min(92, Math.max(8, (avgVal / maxVal) * 100));
 
   let peakBarIdx = 0;
   for (let i = 1; i < barValues.length; i++) {
@@ -128,7 +134,6 @@ export function TrendsView({
   const peakBar = snapshot.bars[peakBarIdx];
   const peakBarValue = barValues[peakBarIdx] ?? 0;
 
-  const isCompactBars = period === "year" || snapshot.bars.length > 7;
   const periodDeltaPct =
     period === "week"
       ? data.weekOverWeekKwhPct
@@ -162,30 +167,6 @@ export function TrendsView({
   const isOnTrack = projectedDiffPence <= 0;
   const monthLabel =
     MONTH_SHORT_NAMES[data.currentMonthIndex % 12] ?? "This month";
-  const progressRatio = Math.min(
-    1,
-    Math.max(0.05, data.daysElapsedInMonth / Math.max(data.daysInMonth, 1))
-  );
-
-  // SVG coordinate system for cumulative curve (viewBox 0 0 320 104)
-  const chartLeft = 8;
-  const chartRight = 308;
-  const chartTop = 14;
-  const chartBottom = 86;
-  const chartMaxPence = Math.max(
-    budgetPence * 1.12,
-    data.projectedMonthPence * 1.08,
-    data.monthToDatePence * 1.12,
-    1000
-  );
-  const toY = (pence: number) =>
-    chartBottom - (pence / chartMaxPence) * (chartBottom - chartTop);
-  const todayX = chartLeft + progressRatio * (chartRight - chartLeft);
-  const todayY = toY(data.monthToDatePence);
-  const projEndY = toY(data.projectedMonthPence);
-  const budgetEndY = toY(budgetPence);
-  const midX = chartLeft + (todayX - chartLeft) * 0.52;
-  const midY = chartBottom - (chartBottom - todayY) * 0.46;
 
   // Fuel share breakdown for compact pills under budget curve
   const snapshotTotalPence = Math.max(snapshot.totalPence, 1);
@@ -194,6 +175,7 @@ export function TrendsView({
       100
   );
   const gasSharePct = Math.max(0, 100 - elecSharePct);
+  const dailyActivity = data.dailyActivity ?? [];
 
   // Usage patterns active highlight
   const patterns = data.patterns;
@@ -455,174 +437,20 @@ export function TrendsView({
           })}
         </div>
 
-        {/* Stacked Bars + Dashed Average Baseline */}
-        <div className="relative pt-3 pb-1">
-          {/* Average Baseline Overlay (aligned to the 144px / h-36 bar plot area) */}
-          <div
-            className="pointer-events-none absolute inset-x-0 flex items-center z-0"
-            style={{
-              bottom: `calc(46px + ${(avgBottomPct / 100) * 144}px)`,
-            }}
-            aria-hidden="true"
-          >
-            <div className="w-full border-t border-dashed border-[var(--ink-muted)]/55" />
-            <span className="ml-2 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--ink-secondary)]">
-              Avg{" "}
-              {unit === "cost"
-                ? formatCompactCost(avgVal)
-                : `${Math.round(avgVal)} kWh`}
-            </span>
-          </div>
+        {/* Tremor-style Interactive Stacked BarChart (Recharts) */}
+        <TremorStackedBarChart
+          bars={snapshot.bars}
+          unit={unit}
+          fuels={fuels}
+          avgVal={avgVal}
+          selectedDate={period === "week" ? selectedDay.date : undefined}
+          onSelectDate={period === "week" ? onSelectDate : undefined}
+        />
 
-          <div
-            className={`relative z-10 grid items-end ${
-              isCompactBars
-                ? "grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5 sm:gap-2"
-                : snapshot.bars.length === 4
-                  ? "grid-cols-4 gap-3 sm:gap-6"
-                  : "grid-cols-7 gap-1.5 sm:gap-3"
-            }`}
-            style={
-              isCompactBars && snapshot.bars.length > 0 && snapshot.bars.length < 12
-                ? {
-                    gridTemplateColumns: `repeat(${snapshot.bars.length}, minmax(0, 1fr))`,
-                  }
-                : undefined
-            }
-          >
-            {snapshot.bars.map((bar, idx) => {
-              const isSelectable = Boolean(bar.selectableDate);
-              const isSelected = Boolean(
-                bar.selectableDate && bar.selectableDate === selectedDay.date
-              );
-              const totalVal = barValues[idx] ?? 0;
-              const barHeightPct = Math.max(5, (totalVal / maxVal) * 100);
-              const denom = Math.max(totalVal, 0.01);
-
-              const offPeakVal = fuels.offpeak
-                ? unit === "cost"
-                  ? bar.elecOffPeakPence
-                  : bar.elecOffPeakKwh
-                : 0;
-              const peakVal = fuels.peak
-                ? unit === "cost"
-                  ? bar.elecPeakPence
-                  : bar.elecPeakKwh
-                : 0;
-              const gasVal = fuels.gas
-                ? unit === "cost"
-                  ? bar.gasPence
-                  : bar.gasKwh
-                : 0;
-              const standingVal =
-                unit === "cost" && fuels.standing ? bar.standingPence : 0;
-
-              const topLabel =
-                unit === "cost"
-                  ? formatCompactCost(totalVal)
-                  : `${Math.round(totalVal)}`;
-
-              const barInner = (
-                <>
-                  <span
-                    className={`font-semibold tabular-nums mb-2 ${
-                      isCompactBars ? "text-[11px]" : "text-xs"
-                    } ${
-                      isSelected
-                        ? "text-[var(--ink-primary)]"
-                        : "text-[var(--ink-secondary)]"
-                    }`}
-                  >
-                    {topLabel}
-                    {unit === "kwh" && !isCompactBars ? (
-                      <span className="text-[10px] font-normal text-[var(--ink-muted)]">
-                        {" "}
-                        kWh
-                      </span>
-                    ) : null}
-                  </span>
-
-                  <div
-                    className={`h-36 w-full flex items-end ${
-                      isCompactBars ? "max-w-[28px]" : "max-w-[44px]"
-                    }`}
-                  >
-                    <div
-                      style={{ height: `${barHeightPct}%` }}
-                      className="w-full flex flex-col justify-end overflow-hidden rounded-t-md transition-colors"
-                    >
-                      {standingVal > 0 ? (
-                        <div
-                          style={{ height: `${(standingVal / denom) * 100}%` }}
-                          className="w-full bg-[var(--standing)]"
-                        />
-                      ) : null}
-                      {gasVal > 0 ? (
-                        <div
-                          style={{ height: `${(gasVal / denom) * 100}%` }}
-                          className="w-full bg-[var(--gas)]"
-                        />
-                      ) : null}
-                      {peakVal > 0 ? (
-                        <div
-                          style={{ height: `${(peakVal / denom) * 100}%` }}
-                          className="w-full bg-[var(--peak)]"
-                        />
-                      ) : null}
-                      {offPeakVal > 0 ? (
-                        <div
-                          style={{ height: `${(offPeakVal / denom) * 100}%` }}
-                          className="w-full bg-[var(--offpeak)]"
-                        />
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <span
-                    className={`mt-2 text-xs font-medium ${
-                      isSelected
-                        ? "text-[var(--ink-primary)]"
-                        : "text-[var(--ink-secondary)]"
-                    }`}
-                  >
-                    {bar.label}
-                  </span>
-                  <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
-                    {bar.subLabel}
-                  </span>
-                </>
-              );
-
-              if (isSelectable && bar.selectableDate) {
-                return (
-                  <button
-                    key={bar.id}
-                    type="button"
-                    onClick={() => onSelectDate(bar.selectableDate!)}
-                    aria-pressed={isSelected}
-                    className={`flex flex-col items-center rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--offpeak)] ${
-                      isSelected
-                        ? "bg-[var(--bg-subtle)] ring-1 ring-[var(--offpeak)]"
-                        : "hover:bg-[var(--bg-canvas)]/70"
-                    }`}
-                  >
-                    {barInner}
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={bar.id}
-                  className="flex flex-col items-center rounded-xl p-1.5"
-                  title={`${bar.label} ${bar.subLabel}: ${formatPounds(bar.totalPence)}`}
-                >
-                  {barInner}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        {/* 30-Day Smart-Shift Tracker Strip (Tremor style) */}
+        {dailyActivity.length > 0 ? (
+          <TremorSmartShiftTracker dailyActivity={dailyActivity} />
+        ) : null}
 
         {/* Inline Attached Day Inspector (Week view — directly below bars, zero scrolling!) */}
         {period === "week" ? (
@@ -1085,103 +913,37 @@ export function TrendsView({
               </div>
             </div>
 
-            {/* Cumulative Spend vs Direct Debit Pace SVG */}
-            <svg
-              viewBox="0 0 320 106"
-              role="img"
-              aria-label={`${monthLabel} cumulative spend curve: ${formatPounds(data.monthToDatePence)} spent by day ${data.daysElapsedInMonth} of ${data.daysInMonth}, projected ${formatPounds(data.projectedMonthPence)} against £${directDebitPounds} Direct Debit`}
-              className="w-full h-28 overflow-visible"
-            >
-              {/* Linear Direct Debit target pace line */}
-              <line
-                x1={chartLeft}
-                y1={chartBottom}
-                x2={chartRight}
-                y2={budgetEndY}
-                stroke="var(--ink-muted)"
-                strokeWidth="1.5"
-                strokeDasharray="4 4"
-                opacity="0.65"
-              />
-              {/* Actual cumulative spend curve up to today */}
-              <path
-                d={`M ${chartLeft} ${chartBottom} Q ${midX.toFixed(1)} ${midY.toFixed(1)}, ${todayX.toFixed(1)} ${todayY.toFixed(1)}`}
-                fill="none"
-                stroke={isOnTrack ? "var(--offpeak)" : "var(--peak)"}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-              {/* Projected extension to month-end */}
-              {data.daysElapsedInMonth < data.daysInMonth ? (
-                <line
-                  x1={todayX}
-                  y1={todayY}
-                  x2={chartRight}
-                  y2={projEndY}
-                  stroke={isOnTrack ? "var(--offpeak)" : "var(--peak)"}
-                  strokeWidth="2"
-                  strokeDasharray="3 3"
-                  opacity="0.8"
-                />
-              ) : null}
-              {/* Current day marker */}
-              <circle
-                cx={todayX}
-                cy={todayY}
-                r="4"
-                fill={isOnTrack ? "var(--offpeak)" : "var(--peak)"}
-              />
-              {/* Labels */}
-              <text
-                x={Math.min(todayX - 8, 250)}
-                y={Math.max(12, todayY - 8)}
-                fill={isOnTrack ? "var(--offpeak)" : "var(--peak)"}
-                fontSize="11"
-                fontWeight="600"
-              >
-                {formatCompactCost(data.monthToDatePence)}
-              </text>
-              <text
-                x={chartRight - 44}
-                y={Math.min(chartBottom - 4, budgetEndY + 18)}
-                fill="var(--ink-muted)"
-                fontSize="11"
-              >
-                £{directDebitPounds} DD
-              </text>
-              <text
-                x={chartLeft}
-                y={102}
-                fill="var(--ink-muted)"
-                fontSize="11"
-              >
-                1 {monthLabel}
-              </text>
-              <text
-                x={144}
-                y={102}
-                fill="var(--ink-muted)"
-                fontSize="11"
-              >
-                15 {monthLabel}
-              </text>
-              <text
-                x={chartRight - 34}
-                y={102}
-                fill="var(--ink-muted)"
-                fontSize="11"
-              >
-                {data.daysInMonth} {monthLabel}
-              </text>
-            </svg>
+            {/* Tremor-style Direct Debit Cumulative AreaChart (Recharts) */}
+            <TremorDirectDebitAreaChart
+              monthLabel={monthLabel}
+              daysElapsed={data.daysElapsedInMonth}
+              daysInMonth={data.daysInMonth}
+              monthToDatePence={data.monthToDatePence}
+              projectedMonthPence={data.projectedMonthPence}
+              directDebitPounds={directDebitPounds}
+              isOnTrack={isOnTrack}
+            />
           </div>
 
-          {/* Compact Period Fuel Mix Footer */}
+          {/* Compact Period Fuel Mix CategoryBar + Pills */}
           <div className="border-t border-[var(--border-subtle)] pt-3 space-y-2 text-xs tabular-nums">
-            <div className="text-[11px] font-medium text-[var(--ink-muted)]">
-              {snapshot.title} cost split
+            <div className="flex items-center justify-between text-[11px] font-medium text-[var(--ink-muted)]">
+              <span>{snapshot.title} cost split</span>
+              <span>
+                Elec {elecSharePct}% · Gas {gasSharePct}%
+              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)] gap-0.5">
+              <div
+                style={{ width: `${elecSharePct}%` }}
+                className="h-full bg-[var(--offpeak)]"
+              />
+              <div
+                style={{ width: `${gasSharePct}%` }}
+                className="h-full bg-[var(--gas)]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[var(--ink-secondary)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--offpeak)]" />
                 Electricity{" "}
@@ -1207,6 +969,11 @@ export function TrendsView({
           </div>
         </section>
       </div>
+
+      {/* 4. 365-Day Energy Activity Heatmap (react-activity-calendar) */}
+      {dailyActivity.length > 0 ? (
+        <EnergyActivityHeatmap dailyActivity={dailyActivity} theme={theme} />
+      ) : null}
     </div>
   );
 }

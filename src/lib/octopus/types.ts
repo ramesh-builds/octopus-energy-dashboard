@@ -166,6 +166,13 @@ export interface MonthlySynopsis {
   items: EnergyInsightItem[];
 }
 
+export interface DailyActivityPoint {
+  date: string;
+  totalPence: number;
+  totalKwh: number;
+  offPeakSharePct: number;
+}
+
 export interface DashboardPayload {
   mode: "demo" | "live";
   hasEnvCredentials: boolean;
@@ -178,6 +185,7 @@ export interface DashboardPayload {
   yesterday: DaySummary;
   sevenDayAvgPence: number;
   last7Days: DaySummary[];
+  dailyActivity?: DailyActivityPoint[];
   patterns: UsagePatternSummary;
   snapshots: Record<SnapshotPeriod, PeriodSnapshot>;
   weekOverWeekKwhPct: number | null;

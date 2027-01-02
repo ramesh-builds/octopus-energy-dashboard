@@ -56,6 +56,8 @@ class TestEnergyMathAndInsights(unittest.TestCase):
             self.assertEqual(len(payload["snapshots"]["year"]["bars"]), 12)
             self.assertIn("insights", payload)
             self.assertGreaterEqual(len(payload["insights"]["items"]), 2)
+            self.assertIn("dailyActivity", payload)
+            self.assertEqual(len(payload["dailyActivity"]), 365)
 
     def test_usage_patterns_shares_sum_near_100(self) -> None:
         payload = server.build_demo_dashboard("intelligent-go", False, 165, "Alex and Sam", self.grid_stub)
