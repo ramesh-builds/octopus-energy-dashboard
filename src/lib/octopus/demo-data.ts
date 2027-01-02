@@ -1,6 +1,7 @@
 import { UK_MONTHLY_ELEC_WEIGHTS, UK_MONTHLY_GAS_WEIGHTS } from "./ofgem";
 import { formatMinuteClock, getWindowForMinute, TARIFF_PRESETS } from "./tariffs";
 import type {
+  DailyActivityPoint,
   DashboardPayload,
   DaySummary,
   GridCarbonStatus,
@@ -539,6 +540,78 @@ export function computeWeekOverWeekPct(monthBars: PeriodBarPoint[]): number | nu
   return Math.round(((currKwh - prevKwh) / prevKwh) * 100);
 }
 
+function buildDailyActivitySeries(
+  recentDays: DaySummary[],
+  yearBars: PeriodBarPoint[],
+  defaultOffPeakSharePct: number,
+  now: Date
+): DailyActivityPoint[] {
+  const recentByDate = new Map<string, DailyActivityPoint>();
+  for (const d of recentDays) {
+    recentByDate.set(d.date, {
+      date: d.date,
+      totalPence: Math.round(d.totalPence),
+      totalKwh: Number((d.elecOffPeakKwh + d.elecPeakKwh + d.gasKwh).toFixed(1)),
+      offPeakSharePct: d.offPeakSharePct,
+    });
+  }
+
+  const monthByKey = new Map<string, PeriodBarPoint>();
+  for (const b of yearBars) {
+    // id format: "YYYY-M" or "YYYY-MM-DD"
+    const parts = b.id.split("-");
+    if (parts.length >= 2) {
+      const key = `${parts[0]}-${String(Number(parts[1])).padStart(2, "0")}`;
+      monthByKey.set(key, b);
+    }
+  }
+
+  const out: DailyActivityPoint[] = [];
+  for (let offset = 365; offset >= 1; offset--) {
+    const dt = new Date(now);
+    dt.setUTCDate(now.getUTCDate() - offset);
+    const iso = dt.toISOString().slice(0, 10);
+    const existing = recentByDate.get(iso);
+    if (existing) {
+      out.push(existing);
+      continue;
+    }
+
+    const ymKey = iso.slice(0, 7);
+    const bar = monthByKey.get(ymKey);
+    const daysInMo = new Date(
+      Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)
+    ).getUTCDate();
+    const noise = seededNoise(offset * 41 + dt.getUTCDate() * 7);
+    const dow = dt.getUTCDay();
+    const weekendBump = dow === 0 || dow === 6 ? 1.08 : 0.97;
+
+    const basePence = bar ? bar.totalPence / daysInMo : 520;
+    const baseKwh = bar
+      ? (bar.elecOffPeakKwh + bar.elecPeakKwh + bar.gasKwh) / daysInMo
+      : 32;
+    const totalPence = Math.max(
+      140,
+      Math.round(basePence * (0.82 + noise * 0.36) * weekendBump)
+    );
+    const totalKwh = Number(
+      Math.max(5, baseKwh * (0.82 + noise * 0.36) * weekendBump).toFixed(1)
+    );
+
+    const evNight = offset % 3 === 0 ? 14 : -4;
+    const offPeakSharePct = Math.min(
+      78,
+      Math.max(
+        8,
+        Math.round(defaultOffPeakSharePct + evNight + (noise - 0.5) * 24)
+      )
+    );
+
+    out.push({ date: iso, totalPence, totalKwh, offPeakSharePct });
+  }
+  return out;
+}
+
 export function buildDemoDashboard(
   tariffId: TariffPresetId,
   hasEnvCredentials: boolean,
@@ -571,6 +644,12 @@ export function buildDemoDashboard(
   const snapshots = buildDemoPeriodSnapshots(last7Days, tariff, now);
   const patterns = buildUsagePatterns(last7Days);
   const weekOverWeekKwhPct = computeWeekOverWeekPct(snapshots.month.bars);
+  const dailyActivity = buildDailyActivitySeries(
+    last7Days,
+    snapshots.year.bars,
+    snapshots.week.elecOffPeakSharePct,
+    now
+  );
 
   return {
     mode: "demo",
@@ -583,6 +662,7 @@ export function buildDemoDashboard(
     yesterday,
     sevenDayAvgPence,
     last7Days,
+    dailyActivity,
     patterns,
     snapshots,
     weekOverWeekKwhPct,
